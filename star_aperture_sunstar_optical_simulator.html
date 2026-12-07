@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aperture &amp; Sunstar Optical Diffraction Simulator</title>
+  <style>
+    :root {
+      --bg-app: #0b0d12;
+      --bg-panel: #131720;
+      --bg-panel-elevated: #1a202c;
+      --bg-input: #0e1118;
+      --border-subtle: #242c3d;
+      --border-strong: #344058;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-primary: #38bdf8;
+      --accent-primary-hover: #0ea5e9;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(180deg, #11151e 0%, #0d1017 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-title p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    button {
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+      color: #041019;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #7dd3fc 0%, #0ea5e9 100%);
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.45);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background-color: #232b3b;
+      border-color: #475569;
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      flex: 1;
+      max-width: 1720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sidebar Controls */
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Presets Grid */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      padding: 7px 10px;
+      justify-content: flex-start;
+      text-align: left;
+      border-radius: var(--radius-sm);
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+      background-color: #151c28;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-primary);
+      background-color: rgba(56, 189, 248, 0.12);
+      color: var(--accent-primary);
+      font-weight: 600;
+    }
+
+    /* Sliders & Inputs */
+    .control-group {
+      margin-bottom: 15px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.83rem;
+    }
+
+    .control-label {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .control-value {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent-primary);
+      background: var(--bg-input);
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      cursor: pointer;
+      border: 2px solid #0b0d12;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      cursor: pointer;
+      border: 2px solid #0b0d12;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+    }
+
+    .control-hint {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Segmented Controls / Select */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-input);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      gap: 3px;
+    }
+
+    .segmented.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 5px 8px;
+      font-size: 0.77rem;
+      border-radius: 4px;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-panel-elevated);
+      color: var(--accent-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Viewports Area */
+    .viewports-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dual-viewports {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 820px) {
+      .dual-viewports {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .viewport-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .viewport-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .viewport-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .badge.amber {
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.1);
+      color: var(--accent-amber);
+    }
+
+    .badge.emerald {
+      border-color: rgba(52, 211, 153, 0.4);
+      background: rgba(52, 211, 153, 0.1);
+      color: var(--accent-emerald);
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #06080c;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .canvas-stage canvas,
+    .canvas-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-overlay-tl,
+    .stage-overlay-br {
+      position: absolute;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: rgba(226, 232, 240, 0.75);
+      background: rgba(11, 13, 18, 0.72);
+      backdrop-filter: blur(4px);
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+    }
+
+    .stage-overlay-tl {
+      top: 10px;
+      left: 10px;
+    }
+
+    .stage-overlay-br {
+      bottom: 10px;
+      right: 10px;
+    }
+
+    /* Telemetry / Physics Info Strip */
+    .telemetry-bar {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .telemetry-label {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .telemetry-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .telemetry-sub {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      padding: 4px 0;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-switch {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider-switch:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 2px;
+      bottom: 2px;
+      background-color: var(--text-secondary);
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider-switch {
+      background-color: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent-primary);
+    }
+
+    input:checked + .slider-switch:before {
+      transform: translateX(18px);
+      background-color: var(--accent-primary);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--accent-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      transform: translateY(120%);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>Star Aperture &amp; Sunstar Diffraction Lab</h1>
+        <p>Inkscape-style star polygon designer &amp; real-time 2D Fraunhofer FFT optical simulator</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" id="btnCopySvg" class="btn-secondary" title="Copy clean standalone SVG markup to clipboard">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        Copy SVG Code
+      </button>
+      <button type="button" id="btnDownloadSvg" class="btn-primary" title="Download laser-cutter / Inkscape ready SVG file">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        Download Aperture SVG
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Controls -->
+    <aside class="controls-column">
+      <!-- Presets -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">Optical Presets</span>
+        </div>
+        <div class="presets-grid" id="presetsGrid">
+          <button type="button" class="preset-btn" data-preset="cinema6">6-Blade Cinema</button>
+          <button type="button" class="preset-btn" data-preset="classic7">7-Blade Classic</button>
+          <button type="button" class="preset-btn" data-preset="rounded9">9-Blade Rounded</button>
+          <button type="button" class="preset-btn active" data-preset="star5">5-Point Star</button>
+          <button type="button" class="preset-btn" data-preset="star8">8-Point Sharp Star</button>
+          <button type="button" class="preset-btn" data-preset="sunstar10">10-Blade Sunstar</button>
+        </div>
+      </section>
+
+      <!-- Star Geometry Controls -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">Aperture Star Geometry</span>
+          <span class="badge" id="badgeShapeType">Star Polygon</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label class="control-label" for="sliderCorners">Corners / Points (N)</label>
+            <span class="control-value" id="valCorners">5</span>
+          </div>
+          <input type="range" id="sliderCorners" min="3" max="20" step="1" value="5" />
+          <div class="control-hint">Number of outer vertices / diaphragm blades (3–20).</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label class="control-label" for="sliderSpoke">Spoke Ratio (Pointyness)</label>
+            <span class="control-value" id="valSpoke">0.45</span>
+          </div>
+          <input type="range" id="sliderSpoke" min="0.10" max="1.00" step="0.01" value="0.45" />
+          <div class="control-hint">Inner-to-outer radius ratio (1.00 = convex polygon; lower = sharper star).</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label class="control-label" for="sliderRounding">Corner Rounding</label>
+            <span class="control-value" id="valRounding">0.00</span>
+          </div>
+          <input type="range" id="sliderRounding" min="0.00" max="0.50" step="0.01" value="0.00" />
+          <div class="control-hint">Curvature of star tips and inner valleys (0 = straight Inkscape edges).</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label class="control-label" for="sliderRotation">Rotation Angle</label>
+            <span class="control-value" id="valRotation">0°</span>
+          </div>
+          <input type="range" id="sliderRotation" min="0" max="360" step="1" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label class="control-label" for="sliderScale">Aperture Scale (F-Stop Feel)</label>
+            <span class="control-value" id="valScale">0.42</span>
+          </div>
+          <input type="range" id="sliderScale" min="0.15" max="0.75" step="0.01" value="0.42" />
+          <div class="control-hint">Smaller opening (higher f-number) spreads diffraction spikes wider.</div>
+        </div>
+      </section>
+
+      <!-- Optical & Diffraction Controls -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">Diffraction &amp; Sensor Rendering</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label class="control-label" for="sliderExposure">Sensor Exposure / Gain</label>
+            <span class="control-value" id="valExposure">6.8 EV</span>
+          </div>
+          <input type="range" id="sliderExposure" min="2.0" max="11.0" step="0.1" value="6.8" />
+          <div class="control-hint">Logarithmic dynamic range boost to reveal faint rays &amp; Airy rings.</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span class="control-label">Spectral Dispersion</span>
+          </div>
+          <div class="segmented" id="spectralMode">
+            <button type="button" class="seg-btn active" data-mode="spectral">RGB Prism</button>
+            <button type="button" class="seg-btn" data-mode="gold">Warm Sun</button>
+            <button type="button" class="seg-btn" data-mode="mono">Mono White</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span class="control-label">FFT Grid Resolution</span>
+          </div>
+          <div class="segmented two-col" id="fftResolution">
+            <button type="button" class="seg-btn active" data-res="256">256 × 256 (Fast)</button>
+            <button type="button" class="seg-btn" data-res="512">512 × 512 (Ultra)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="toggle-row">
+            <label for="toggleReticle">Optical Reticle &amp; Guides</label>
+            <label class="switch">
+              <input type="checkbox" id="toggleReticle" checked />
+              <span class="slider-switch"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <label for="toggleSkyGlow">Atmospheric Sky Glow</label>
+            <label class="switch">
+              <input type="checkbox" id="toggleSkyGlow" checked />
+              <span class="slider-switch"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Column: Dual Viewports & Telemetry -->
+    <section class="viewports-column">
+      <div class="dual-viewports">
+        <!-- Left Viewport: Vector Aperture Mask -->
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <div class="viewport-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="14.31" y1="8" x2="20.05" y2="17.94"></line>
+                <line x1="9.69" y1="8" x2="21.17" y2="8"></line>
+                <line x1="7.38" y1="12" x2="13.12" y2="2.06"></line>
+                <line x1="9.69" y1="16" x2="3.95" y2="6.06"></line>
+                <line x1="14.31" y1="16" x2="2.83" y2="16"></line>
+                <line x1="16.62" y1="12" x2="10.88" y2="21.94"></line>
+              </svg>
+              <span>Aperture Diaphragm Mask</span>
+            </div>
+            <span class="badge emerald" id="badgeOpenArea">Open Area: 24.8%</span>
+          </div>
+
+          <div class="canvas-stage" id="apertureStage">
+            <svg id="aperturePreviewSvg" viewBox="-120 -120 240 240" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="barrelGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="65%" stop-color="#111622" />
+                  <stop offset="92%" stop-color="#090c12" />
+                  <stop offset="100%" stop-color="#05070a" />
+                </radialGradient>
+                <pattern id="microGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+                  <path d="M 12 0 L 0 0 0 12" fill="none" stroke="rgba(148, 163, 184, 0.08)" stroke-width="0.6" />
+                </pattern>
+              </defs>
+
+              <!-- Outer Lens Barrel -->
+              <circle cx="0" cy="0" r="118" fill="url(#barrelGrad)" stroke="#1e293b" stroke-width="1.2" />
+              <circle cx="0" cy="0" r="106" fill="url(#microGrid)" stroke="#263147" stroke-width="0.8" stroke-dasharray="3 3" />
+
+              <!-- Aperture Opening Shape -->
+              <path id="aperturePath" d="" fill="#f8fafc" stroke="#38bdf8" stroke-width="0.8" />
+
+              <!-- Optical Guides / Reticle -->
+              <g id="reticleLayer">
+                <line x1="-112" y1="0" x2="112" y2="0" stroke="rgba(56, 189, 248, 0.28)" stroke-width="0.6" stroke-dasharray="2 2" />
+                <line x1="0" y1="-112" x2="0" y2="112" stroke="rgba(56, 189, 248, 0.28)" stroke-width="0.6" stroke-dasharray="2 2" />
+                <circle id="outerRadiusGuide" cx="0" cy="0" r="50" fill="none" stroke="rgba(251, 191, 36, 0.35)" stroke-width="0.6" stroke-dasharray="2 2" />
+                <circle id="innerRadiusGuide" cx="0" cy="0" r="22.5" fill="none" stroke="rgba(52, 211, 153, 0.35)" stroke-width="0.6" stroke-dasharray="2 2" />
+              </g>
+            </svg>
+
+            <div class="stage-overlay-tl" id="apertureHudTL">N=5 • Ratio=0.45</div>
+            <div class="stage-overlay-br" id="apertureHudBR">10 Vertices</div>
+          </div>
+        </div>
+
+        <!-- Right Viewport: Live Sunstar PSF Simulation -->
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <div class="viewport-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+              </svg>
+              <span>Fraunhofer Diffraction Sunstar (PSF)</span>
+            </div>
+            <span class="badge amber" id="badgeSpikeCount">10 Diffraction Rays</span>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="sunstarCanvas" width="512" height="512"></canvas>
+            <div class="stage-overlay-tl" id="fftHudTL">2D FFT 256×256 • RGB</div>
+            <div class="stage-overlay-br" id="fftHudBR">Compute: 4.2 ms</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optical Telemetry & Physics Explanation -->
+      <div class="telemetry-bar">
+        <div class="telemetry-item">
+          <span class="telemetry-label">Predicted Sunstar Rays</span>
+          <span class="telemetry-value" id="telRays">10 Primary Spikes</span>
+          <span class="telemetry-sub" id="telRaysExplain">Star edges produce 2N perpendicular diffraction rays</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Simulated T-Stop / Opening</span>
+          <span class="telemetry-value" id="telFstop">f/5.6 Equivalent</span>
+          <span class="telemetry-sub" id="telFstopExplain">Relative pupil transmission: 24.8%</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Edge Diffraction Profile</span>
+          <span class="telemetry-value" id="telEdgeProfile">Sharp Star (V-Notch)</span>
+          <span class="telemetry-sub" id="telEdgeExplain">2N distinct edge normals create crisp split rays</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Export Geometry</span>
+          <span class="telemetry-value" id="telSvgInfo">100 × 100 mm ViewBox</span>
+          <span class="telemetry-sub">Closed vector path ready for Inkscape / CAD</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastMessage">SVG copied to clipboard</span>
+  </div>
+
+  <script>
+    /**
+     * Application State
+     */
+    const state = {
+      corners: 5,           // Number of points / blades (3..20)
+      spokeRatio: 0.45,     // Inner-to-outer radius ratio (0.10..1.00)
+      rounding: 0.0,        // Corner rounding factor (0.00..0.50)
+      rotation: 0,          // Rotation in degrees (0..360)
+      scale: 0.42,          // Relative aperture radius in simulation grid (0.15..0.75)
+      exposure: 6.8,        // Logarithmic exposure gain (2.0..11.0)
+      spectralMode: 'spectral', // 'spectral' | 'gold' | 'mono'
+      fftSize: 256,         // 256 or 512
+      showReticle: true,
+      showSkyGlow: true
+    };
+
+    const PRESETS = {
+      cinema6:   { corners: 6,  spokeRatio: 0.96, rounding: 0.04, rotation: 0,  scale: 0.45, exposure: 7.0 },
+      classic7:  { corners: 7,  spokeRatio: 0.95, rounding: 0.05, rotation: 0,  scale: 0.44, exposure: 7.2 },
+      rounded9:  { corners: 9,  spokeRatio: 0.97, rounding: 0.22, rotation: 0,  scale: 0.48, exposure: 7.5 },
+      star5:     { corners: 5,  spokeRatio: 0.45, rounding: 0.00, rotation: 0,  scale: 0.42, exposure: 6.8 },
+      star8:     { corners: 8,  spokeRatio: 0.35, rounding: 0.00, rotation: 22, scale: 0.40, exposure: 6.5 },
+      sunstar10: { corners: 10, spokeRatio: 0.78, rounding: 0.02, rotation: 0,  scale: 0.36, exposure: 7.4 }
+    };
+
+    /**
+     * DOM Elements
+     */
+    const dom = {
+      sliderCorners: document.getElementById('sliderCorners'),
+      sliderSpoke: document.getElementById('sliderSpoke'),
+      sliderRounding: document.getElementById('sliderRounding'),
+      sliderRotation: document.getElementById('sliderRotation'),
+      sliderScale: document.getElementById('sliderScale'),
+      sliderExposure: document.getElementById('sliderExposure'),
+
+      valCorners: document.getElementById('valCorners'),
+      valSpoke: document.getElementById('valSpoke'),
+      valRounding: document.getElementById('valRounding'),
+      valRotation: document.getElementById('valRotation'),
+      valScale: document.getElementById('valScale'),
+      valExposure: document.getElementById('valExposure'),
+
+      presetsGrid: document.getElementById('presetsGrid'),
+      spectralMode: document.getElementById('spectralMode'),
+      fftResolution: document.getElementById('fftResolution'),
+      toggleReticle: document.getElementById('toggleReticle'),
+      toggleSkyGlow: document.getElementById('toggleSkyGlow'),
+
+      aperturePath: document.getElementById('aperturePath'),
+      reticleLayer: document.getElementById('reticleLayer'),
+      outerRadiusGuide: document.getElementById('outerRadiusGuide'),
+      innerRadiusGuide: document.getElementById('innerRadiusGuide'),
+      apertureHudTL: document.getElementById('apertureHudTL'),
+      apertureHudBR: document.getElementById('apertureHudBR'),
+      badgeShapeType: document.getElementById('badgeShapeType'),
+      badgeOpenArea: document.getElementById('badgeOpenArea'),
+      badgeSpikeCount: document.getElementById('badgeSpikeCount'),
+
+      sunstarCanvas: document.getElementById('sunstarCanvas'),
+      fftHudTL: document.getElementById('fftHudTL'),
+      fftHudBR: document.getElementById('fftHudBR'),
+
+      telRays: document.getElementById('telRays'),
+      telRaysExplain: document.getElementById('telRaysExplain'),
+      telFstop: document.getElementById('telFstop'),
+      telFstopExplain: document.getElementById('telFstopExplain'),
+      telEdgeProfile: document.getElementById('telEdgeProfile'),
+      telEdgeExplain: document.getElementById('telEdgeExplain'),
+
+      btnDownloadSvg: document.getElementById('btnDownloadSvg'),
+      btnCopySvg: document.getElementById('btnCopySvg'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    /**
+     * Star Polygon Geometry Generator (Inkscape Star/Polygon style)
+     * Generates an array of vertices for a star with `corners` outer points,
+     * inner-to-outer radius ratio `spokeRatio`, and optional quadratic corner rounding.
+     */
+    function generateStarVertices(corners, spokeRatio, outerRadius, rotationDeg) {
+      const isRegularPolygon = spokeRatio >= 0.999;
+      const numVertices = isRegularPolygon ? corners : corners * 2;
+      const vertices = [];
+      const rotRad = ((rotationDeg - 90) * Math.PI) / 180; // -90 puts first point straight up at 0 deg
+
+      for (let i = 0; i < numVertices; i++) {
+        const angle = rotRad + (i * 2 * Math.PI) / numVertices;
+        const r = isRegularPolygon || i % 2 === 0 ? outerRadius : outerRadius * spokeRatio;
+        vertices.push({
+          x: r * Math.cos(angle),
+          y: r * Math.sin(angle)
+        });
+      }
+      return vertices;
+    }
+
+    /**
+     * Converts polygon vertices into an SVG path string with optional rounded corners.
+     * Uses quadratic Bezier curves around each vertex proportional to `rounding`.
+     */
+    function buildRoundedPolygonPath(vertices, rounding, precision = 3) {
+      const n = vertices.length;
+      if (n < 3) return '';
+
+      const fmt = (num) => Number(num.toFixed(precision));
+
+      if (rounding <= 0.001) {
+        let d = `M ${fmt(vertices[0].x)} ${fmt(vertices[0].y)}`;
+        for (let i = 1; i < n; i++) {
+          d += ` L ${fmt(vertices[i].x)} ${fmt(vertices[i].y)}`;
+        }
+        d += ' Z';
+        return d;
+      }
+
+      // Clamp rounding so adjacent corner fillets never overlap past segment midpoints
+      const t = Math.min(0.48, rounding);
+      let d = '';
+
+      for (let i = 0; i < n; i++) {
+        const prev = vertices[(i - 1 + n) % n];
+        const curr = vertices[i];
+        const next = vertices[(i + 1) % n];
+
+        // Entry point along segment prev -> curr
+        const p1x = curr.x + (prev.x - curr.x) * t;
+        const p1y = curr.y + (prev.y - curr.y) * t;
+
+        // Exit point along segment curr -> next
+        const p2x = curr.x + (next.x - curr.x) * t;
+        const p2y = curr.y + (next.y - curr.y) * t;
+
+        if (i === 0) {
+          d += `M ${fmt(p1x)} ${fmt(p1y)}`;
+        } else {
+          d += ` L ${fmt(p1x)} ${fmt(p1y)}`;
+        }
+        d += ` Q ${fmt(curr.x)} ${fmt(curr.y)} ${fmt(p2x)} ${fmt(p2y)}`;
+      }
+      d += ' Z';
+      return d;
+    }
+
+    /**
+     * Computes the exact area of a simple polygon using the Shoelace formula.
+     */
+    function computePolygonArea(vertices) {
+      let area = 0;
+      const n = vertices.length;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        area += vertices[i].x * vertices[j].y;
+        area -= vertices[j].x * vertices[i].y;
+      }
+      return Math.abs(area) * 0.5;
+    }
+
+    /**
+     * Fast Radix-2 Cooley-Tukey 1D & 2D FFT Engine
+     * Precomputes twiddle factors and bit-reversal tables per grid size for zero-allocation speed.
+     */
+    const fftCache = {};
+
+    function getFFTResources(N) {
+      if (fftCache[N]) return fftCache[N];
+
+      const bits = Math.log2(N);
+      const rev = new Uint32Array(N);
+      for (let i = 0; i < N; i++) {
+        let r = 0;
+        for (let j = 0; j < bits; j++) {
+          r = (r << 1) | ((i >> j) & 1);
+        }
+        rev[i] = r;
+      }
+
+      const cosTable = new Float32Array(N / 2);
+      const sinTable = new Float32Array(N / 2);
+      for (let i = 0; i < N / 2; i++) {
+        const angle = (-2 * Math.PI * i) / N;
+        cosTable[i] = Math.cos(angle);
+        sinTable[i] = Math.sin(angle);
+      }
+
+      const res = {
+        N,
+        rev,
+        cosTable,
+        sinTable,
+        re: new Float32Array(N * N),
+        im: new Float32Array(N * N),
+        colRe: new Float32Array(N),
+        colIm: new Float32Array(N),
+        psf: new Float32Array(N * N)
+      };
+
+      fftCache[N] = res;
+      return res;
+    }
+
+    function fft1D(re, im, N, rev, cosTable, sinTable) {
+      // Bit-reversal permutation
+      for (let i = 0; i < N; i++) {
+        const r = rev[i];
+        if (i < r) {
+          let tmp = re[i];
+          re[i] = re[r];
+          re[r] = tmp;
+
+          tmp = im[i];
+          im[i] = im[r];
+          im[r] = tmp;
+        }
+      }
+
+      // Butterfly stages
+      for (let size = 2; size <= N; size <<= 1) {
+        const half = size >> 1;
+        const step = N / size;
+        for (let i = 0; i < N; i += size) {
+          let k = 0;
+          for (let j = i; j < i + half; j++) {
+            const l = j + half;
+            const c = cosTable[k];
+            const s = sinTable[k];
+            const tRe = re[l] * c - im[l] * s;
+            const tIm = re[l] * s + im[l] * c;
+
+            re[l] = re[j] - tRe;
+            im[l] = im[j] - tIm;
+            re[j] += tRe;
+            im[j] += tIm;
+
+            k += step;
+          }
+        }
+      }
+    }
+
+    /**
+     * Rasterizes the anti-aliased aperture polygon onto an offscreen canvas,
+     * runs a 2D FFT, and computes the centered power spectrum |FFT|^2.
+     */
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+
+    function computeDiffractionPSF() {
+      const N = state.fftSize;
+      const res = getFFTResources(N);
+      const { re, im, colRe, colIm, rev, cosTable, sinTable, psf } = res;
+
+      if (maskCanvas.width !== N || maskCanvas.height !== N) {
+        maskCanvas.width = N;
+        maskCanvas.height = N;
+      }
+
+      // 1. Rasterize anti-aliased aperture mask
+      maskCtx.fillStyle = '#000000';
+      maskCtx.fillRect(0, 0, N, N);
+
+      const outerR = (N * 0.5) * state.scale;
+      const vertices = generateStarVertices(state.corners, state.spokeRatio, outerR, state.rotation);
+      const pathStr = buildRoundedPolygonPath(vertices, state.rounding, 3);
+      const path2D = new Path2D(pathStr);
+
+      maskCtx.save();
+      maskCtx.translate(N * 0.5, N * 0.5);
+      maskCtx.fillStyle = '#ffffff';
+      maskCtx.fill(path2D);
+      maskCtx.restore();
+
+      const imgData = maskCtx.getImageData(0, 0, N, N).data;
+
+      // Load luminance into real array; zero imaginary array
+      for (let i = 0, p = 0; i < N * N; i++, p += 4) {
+        re[i] = imgData[p] / 255.0;
+        im[i] = 0.0;
+      }
+
+      // 2. 1D FFT along all rows
+      for (let y = 0; y < N; y++) {
+        const offset = y * N;
+        const rowRe = re.subarray(offset, offset + N);
+        const rowIm = im.subarray(offset, offset + N);
+        fft1D(rowRe, rowIm, N, rev, cosTable, sinTable);
+      }
+
+      // 3. 1D FFT along all columns
+      for (let x = 0; x < N; x++) {
+        for (let y = 0; y < N; y++) {
+          const idx = y * N + x;
+          colRe[y] = re[idx];
+          colIm[y] = im[idx];
+        }
+        fft1D(colRe, colIm, N, rev, cosTable, sinTable);
+        for (let y = 0; y < N; y++) {
+          const idx = y * N + x;
+          re[idx] = colRe[y];
+          im[idx] = colIm[y];
+        }
+      }
+
+      // 4. FFT-Shift (move DC component to center) and compute squared magnitude |F|^2
+      const half = N >> 1;
+      let maxVal = 1e-12;
+
+      for (let y = 0; y < N; y++) {
+        const sy = (y + half) & (N - 1);
+        const rowOff = y * N;
+        const sRowOff = sy * N;
+        for (let x = 0; x < N; x++) {
+          const sx = (x + half) & (N - 1);
+          const idx = rowOff + x;
+          const magSq = re[idx] * re[idx] + im[idx] * im[idx];
+          psf[sRowOff + sx] = magSq;
+          if (magSq > maxVal) maxVal = magSq;
+        }
+      }
+
+      return { psf, N, maxVal };
+    }
+
+    /**
+     * Bilinear sampler for smooth polychromatic wavelength dispersion scaling
+     */
+    function samplePSFBilinear(psf, N, fx, fy) {
+      if (fx < 0 || fy < 0 || fx >= N - 1 || fy >= N - 1) return 0;
+      const x0 = fx | 0;
+      const y0 = fy | 0;
+      const dx = fx - x0;
+      const dy = fy - y0;
+      const row0 = y0 * N;
+      const row1 = (y0 + 1) * N;
+
+      const v00 = psf[row0 + x0];
+      const v10 = psf[row0 + x0 + 1];
+      const v01 = psf[row1 + x0];
+      const v11 = psf[row1 + x0 + 1];
+
+      return (v00 * (1 - dx) + v10 * dx) * (1 - dy) + (v01 * (1 - dx) + v11 * dx) * dy;
+    }
+
+    /**
+     * Renders the computed PSF onto the Sunstar display canvas with logarithmic tone mapping,
+     * polychromatic spectral dispersion, and optional sky glow.
+     */
+    const renderBufferCanvas = document.createElement('canvas');
+    const renderBufferCtx = renderBufferCanvas.getContext('2d');
+
+    function renderSunstar() {
+      const t0 = performance.now();
+      const { psf, N, maxVal } = computeDiffractionPSF();
+
+      if (renderBufferCanvas.width !== N || renderBufferCanvas.height !== N) {
+        renderBufferCanvas.width = N;
+        renderBufferCanvas.height = N;
+      }
+
+      const outImg = renderBufferCtx.createImageData(N, N);
+      const data = outImg.data;
+      const half = N * 0.5;
+
+      // Logarithmic dynamic range mapping parameters
+      // Exposure slider controls log compression sensitivity
+      const gain = Math.pow(10, state.exposure * 0.72);
+      const logNorm = 1.0 / Math.log1p(gain);
+      const invMax = 1.0 / maxVal;
+
+      // Spectral wavelength scaling factors relative to green (550nm):
+      // Red (~650nm) diffracts wider -> sample closer to center (1 / 1.16)
+      // Blue (~450nm) diffracts tighter -> sample further from center (1 / 0.84)
+      const scaleR = 1.0 / 1.15;
+      const scaleG = 1.0;
+      const scaleB = 1.0 / 0.85;
+
+      const mode = state.spectralMode;
+      const skyGlow = state.showSkyGlow;
+
+      for (let y = 0; y < N; y++) {
+        const dy = y - half;
+        const rowOff = y * N;
+
+        for (let x = 0; x < N; x++) {
+          const dx = x - half;
+          const pIdx = (rowOff + x) * 4;
+
+          let rVal = 0;
+          let gVal = 0;
+          let bVal = 0;
+
+          if (mode === 'spectral') {
+            const iR = samplePSFBilinear(psf, N, half + dx * scaleR, half + dy * scaleR) * invMax;
+            const iG = psf[rowOff + x] * invMax;
+            const iB = samplePSFBilinear(psf, N, half + dx * scaleB, half + dy * scaleB) * invMax;
+
+            const mR = Math.log1p(iR * gain) * logNorm;
+            const mG = Math.log1p(iG * gain) * logNorm;
+            const mB = Math.log1p(iB * gain) * logNorm;
+
+            // Subtle perceptual cross-talk so the core remains brilliant white
+            const coreBoost = Math.pow(Math.max(0, mG - 0.78) / 0.22, 1.5);
+            rVal = Math.min(1, mR * 1.04 + coreBoost * 0.35);
+            gVal = Math.min(1, mG * 1.00 + coreBoost * 0.35);
+            bVal = Math.min(1, mB * 1.06 + coreBoost * 0.35);
+          } else if (mode === 'gold') {
+            const iG = psf[rowOff + x] * invMax;
+            const m = Math.log1p(iG * gain) * logNorm;
+            const core = Math.pow(m, 2.4);
+            rVal = Math.min(1, m * 1.08 + core * 0.25);
+            gVal = Math.min(1, m * 0.86 + core * 0.35);
+            bVal = Math.min(1, m * 0.56 + core * 0.55);
+          } else {
+            // Monochrome white
+            const iG = psf[rowOff + x] * invMax;
+            const m = Math.log1p(iG * gain) * logNorm;
+            rVal = m;
+            gVal = m;
+            bVal = m;
+          }
+
+          // Optional atmospheric twilight sky & subtle radial halo
+          if (skyGlow) {
+            const rNorm = Math.sqrt(dx * dx + dy * dy) / half;
+            const halo = Math.exp(-rNorm * rNorm * 6.5) * 0.14;
+            const skyR = 0.02 + halo * 0.7;
+            const skyG = 0.04 + halo * 0.85;
+            const skyB = 0.09 + halo * 1.25;
+
+            rVal = 1 - (1 - rVal) * (1 - skyR);
+            gVal = 1 - (1 - gVal) * (1 - skyG);
+            bVal = 1 - (1 - bVal) * (1 - skyB);
+          }
+
+          // Gamma encoding (sRGB-like punch)
+          data[pIdx]     = Math.min(255, Math.pow(rVal, 0.88) * 255);
+          data[pIdx + 1] = Math.min(255, Math.pow(gVal, 0.88) * 255);
+          data[pIdx + 2] = Math.min(255, Math.pow(bVal, 0.88) * 255);
+          data[pIdx + 3] = 255;
+        }
+      }
+
+      renderBufferCtx.putImageData(outImg, 0, 0);
+
+      // Draw smoothly onto main display canvas
+      const dispCanvas = dom.sunstarCanvas;
+      const dispCtx = dispCanvas.getContext('2d');
+      dispCtx.imageSmoothingEnabled = true;
+      dispCtx.imageSmoothingQuality = 'high';
+      dispCtx.clearRect(0, 0, dispCanvas.width, dispCanvas.height);
+      dispCtx.drawImage(renderBufferCanvas, 0, 0, dispCanvas.width, dispCanvas.height);
+
+      const elapsed = (performance.now() - t0).toFixed(1);
+      dom.fftHudBR.textContent = `Compute: ${elapsed} ms`;
+    }
+
+    /**
+     * Updates the left vector viewport, telemetry badges, and triggers FFT render.
+     */
+    function updateAll() {
+      // Update text readouts
+      dom.valCorners.textContent = state.corners;
+      dom.valSpoke.textContent = state.spokeRatio.toFixed(2);
+      dom.valRounding.textContent = state.rounding.toFixed(2);
+      dom.valRotation.textContent = `${state.rotation}°`;
+      dom.valScale.textContent = state.scale.toFixed(2);
+      dom.valExposure.textContent = `${state.exposure.toFixed(1)} EV`;
+
+      // Update left SVG preview (viewBox -120..120, max barrel radius 106)
+      const maxPreviewR = 104;
+      const outerR = maxPreviewR * (state.scale / 0.75);
+      const innerR = outerR * state.spokeRatio;
+
+      const vertices = generateStarVertices(state.corners, state.spokeRatio, outerR, state.rotation);
+      const pathD = buildRoundedPolygonPath(vertices, state.rounding, 3);
+      dom.aperturePath.setAttribute('d', pathD);
+
+      // Reticle guides
+      dom.reticleLayer.style.display = state.showReticle ? 'inline' : 'none';
+      dom.outerRadiusGuide.setAttribute('r', outerR.toFixed(2));
+      dom.innerRadiusGuide.setAttribute('r', innerR.toFixed(2));
+      dom.innerRadiusGuide.style.display = state.spokeRatio >= 0.999 ? 'none' : 'inline';
+
+      // Open area calculation relative to full lens barrel circle (r = maxPreviewR)
+      const polyArea = computePolygonArea(vertices);
+      const barrelArea = Math.PI * maxPreviewR * maxPreviewR;
+      const openRatio = Math.min(1, polyArea / barrelArea);
+      const openPct = (openRatio * 100).toFixed(1);
+
+      // Equivalent f-stop estimate (assuming f/2.8 wide open at 100% area)
+      const eqFstop = (2.8 / Math.sqrt(Math.max(0.01, openRatio))).toFixed(1);
+
+      // Diffraction spike mathematics:
+      // - A regular convex N-gon produces N spikes if N is even (opposite edges share normals),
+      //   and 2N spikes if N is odd (each edge normal creates two opposite rays).
+      // - A star polygon (spokeRatio < 0.99) has 2N angled blade edges. Unless opposite edges are parallel,
+      //   each edge produces a perpendicular diffraction ray -> 2N spikes!
+      const isConvexPoly = state.spokeRatio >= 0.99;
+      let spikeCount = state.corners * 2;
+      let rayExplanation = '';
+
+      if (isConvexPoly) {
+        if (state.corners % 2 === 0) {
+          spikeCount = state.corners;
+          rayExplanation = `Even ${state.corners}-gon: parallel opposite edges merge into ${spikeCount} rays`;
+        } else {
+          spikeCount = state.corners * 2;
+          rayExplanation = `Odd ${state.corners}-gon: ${state.corners} unique edge normals produce 2N = ${spikeCount} rays`;
+        }
+      } else {
+        spikeCount = state.corners * 2;
+        rayExplanation = `${state.corners}-point star has ${state.corners * 2} angled blade edges → ${spikeCount} rays`;
+      }
+
+      // Badges & HUDs
+      dom.badgeShapeType.textContent = isConvexPoly ? `Regular ${state.corners}-gon` : `${state.corners}-Point Star`;
+      dom.badgeOpenArea.textContent = `Open Area: ${openPct}%`;
+      dom.badgeSpikeCount.textContent = `${spikeCount} Diffraction Rays`;
+
+      dom.apertureHudTL.textContent = `N=${state.corners} • Ratio=${state.spokeRatio.toFixed(2)}`;
+      dom.apertureHudBR.textContent = `${vertices.length} Vertices`;
+
+      const modeNames = { spectral: 'RGB Prism', gold: 'Warm Sun', mono: 'Mono White' };
+      dom.fftHudTL.textContent = `2D FFT ${state.fftSize}×${state.fftSize} • ${modeNames[state.spectralMode]}`;
+
+      // Telemetry strip
+      dom.telRays.textContent = `${spikeCount} Primary Spikes`;
+      dom.telRaysExplain.textContent = rayExplanation;
+      dom.telFstop.textContent = `f/${eqFstop} Equivalent`;
+      dom.telFstopExplain.textContent = `Relative pupil transmission: ${openPct}%`;
+
+      if (state.rounding > 0.14) {
+        dom.telEdgeProfile.textContent = 'Curved / Rounded Blades';
+        dom.telEdgeExplain.textContent = 'Curved edges fan out rays into softer, broader diffraction flares';
+      } else if (isConvexPoly) {
+        dom.telEdgeProfile.textContent = 'Straight Polygon Blades';
+        dom.telEdgeExplain.textContent = 'Flat blade edges concentrate light into sharp, narrow spikes';
+      } else {
+        dom.telEdgeProfile.textContent = 'Sharp Star (V-Notch)';
+        dom.telEdgeExplain.textContent = 'Angled star flanks split each point into twin V-shaped rays';
+      }
+
+      // Render 2D FFT Diffraction Sunstar
+      renderSunstar();
+    }
+
+    /**
+     * Generates a clean, standalone, CAD / Inkscape / laser-cutter ready SVG string.
+     */
+    function buildExportSvgString() {
+      // Standard 100mm x 100mm coordinate space centered at (0,0) -> viewBox="-50 -50 100 100"
+      const outerRadiusMm = Number((45 * (state.scale / 0.75)).toFixed(3));
+      const vertices = generateStarVertices(state.corners, state.spokeRatio, outerRadiusMm, state.rotation);
+      const pathD = buildRoundedPolygonPath(vertices, state.rounding, 4);
+
+      const titleText = `Star Lens Aperture (N=${state.corners}, Ratio=${state.spokeRatio.toFixed(2)}, Round=${state.rounding.toFixed(2)}, Rot=${state.rotation}deg)`;
+
+      return `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="100mm"
+     height="100mm"
+     viewBox="-50 -50 100 100"
+     version="1.1">
+  <title>${titleText}</title>
+  <desc>Generated by Star Aperture &amp; Sunstar Optical Diffraction Lab. Outer radius: ${outerRadiusMm}mm, Corners: ${state.corners}, Spoke ratio: ${state.spokeRatio.toFixed(2)}, Rounding: ${state.rounding.toFixed(2)}, Rotation: ${state.rotation} deg.</desc>
+  <g id="aperture-cutout">
+    <path id="star-aperture-path"
+          d="${pathD}"
+          fill="#000000"
+          fill-rule="evenodd"
+          stroke="none" />
+  </g>
+</svg>`;
+    }
+
+    /**
+     * Shows a brief non-blocking status toast
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      dom.toastMessage.textContent = msg;
+      dom.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.remove('show');
+      }, 2600);
+    }
+
+    /**
+     * Event Listeners & Interactive Controls
+     */
+    function clearActivePreset() {
+      dom.presetsGrid.querySelectorAll('.preset-btn').forEach((btn) => btn.classList.remove('active'));
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+
+      state.corners = p.corners;
+      state.spokeRatio = p.spokeRatio;
+      state.rounding = p.rounding;
+      state.rotation = p.rotation;
+      state.scale = p.scale;
+      state.exposure = p.exposure;
+
+      dom.sliderCorners.value = p.corners;
+      dom.sliderSpoke.value = p.spokeRatio;
+      dom.sliderRounding.value = p.rounding;
+      dom.sliderRotation.value = p.rotation;
+      dom.sliderScale.value = p.scale;
+      dom.sliderExposure.value = p.exposure;
+
+      dom.presetsGrid.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.preset === key);
+      });
+
+      updateAll();
+    }
+
+    // RequestAnimationFrame throttling for silky-smooth slider dragging
+    let rafPending = false;
+    function scheduleUpdate() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        updateAll();
+      });
+    }
+
+    dom.sliderCorners.addEventListener('input', (e) => {
+      state.corners = parseInt(e.target.value, 10);
+      clearActivePreset();
+      scheduleUpdate();
+    });
+
+    dom.sliderSpoke.addEventListener('input', (e) => {
+      state.spokeRatio = parseFloat(e.target.value);
+      clearActivePreset();
+      scheduleUpdate();
+    });
+
+    dom.sliderRounding.addEventListener('input', (e) => {
+      state.rounding = parseFloat(e.target.value);
+      clearActivePreset();
+      scheduleUpdate();
+    });
+
+    dom.sliderRotation.addEventListener('input', (e) => {
+      state.rotation = parseInt(e.target.value, 10);
+      clearActivePreset();
+      scheduleUpdate();
+    });
+
+    dom.sliderScale.addEventListener('input', (e) => {
+      state.scale = parseFloat(e.target.value);
+      clearActivePreset();
+      scheduleUpdate();
+    });
+
+    dom.sliderExposure.addEventListener('input', (e) => {
+      state.exposure = parseFloat(e.target.value);
+      scheduleUpdate();
+    });
+
+    // Preset clicks
+    dom.presetsGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset-btn');
+      if (!btn) return;
+      applyPreset(btn.dataset.preset);
+    });
+
+    // Spectral dispersion segmented control
+    dom.spectralMode.addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      state.spectralMode = btn.dataset.mode;
+      dom.spectralMode.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      scheduleUpdate();
+    });
+
+    // FFT resolution segmented control
+    dom.fftResolution.addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      state.fftSize = parseInt(btn.dataset.res, 10);
+      dom.fftResolution.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      scheduleUpdate();
+    });
+
+    // Toggles
+    dom.toggleReticle.addEventListener('change', (e) => {
+      state.showReticle = e.target.checked;
+      scheduleUpdate();
+    });
+
+    dom.toggleSkyGlow.addEventListener('change', (e) => {
+      state.showSkyGlow = e.target.checked;
+      scheduleUpdate();
+    });
+
+    // Download SVG file
+    dom.btnDownloadSvg.addEventListener('click', () => {
+      const svgContent = buildExportSvgString();
+      const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const filename = `aperture-star-${state.corners}pt-r${Math.round(state.spokeRatio * 100)}.svg`;
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${filename}`);
+    });
+
+    // Copy SVG code to clipboard
+    dom.btnCopySvg.addEventListener('click', () => {
+      const svgContent = buildExportSvgString();
+      const textarea = document.createElement('textarea');
+      textarea.value = svgContent;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Clean SVG markup copied to clipboard');
+      } catch (err) {
+        showToast('Unable to copy SVG markup');
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Initial Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAll();
+    });
+  </script>
+</body>
+</html>
